@@ -1,5 +1,5 @@
 import Parser from "rss-parser";
-import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import fs from "fs";
 import path from "path";
 
@@ -139,10 +139,14 @@ async function fetchHNTopStories(): Promise<RawArticle[]> {
   }
 }
 
-// ─── Claude Digest Generator ──────────────────────────────────────────────────
+// ─── Gemini Digest Generator ──────────────────────────────────────────────────
 
-async function generateDigestWithClaude(articles: RawArticle[]): Promise<DailyDigest> {
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+async function generateDigestWithGemini(articles: RawArticle[]): Promise<DailyDigest> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("Missing GEMINI_API_KEY");
+
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
   const today = new Date().toLocaleDateString("zh-CN", {
     timeZone: "Asia/Shanghai",
@@ -180,14 +184,8 @@ ${articleList}
 
 请直接输出日报内容，使用标准 Markdown 格式（## 作为板块标题，- 作为列表项，**粗体**），不要输出任何前言或解释。`;
 
-  const response = await client.messages.create({
-    model: "claude-opus-4-5",
-    max_tokens: 2000,
-    messages: [{ role: "user", content: prompt }],
-  });
-
-  const content = response.content[0];
-  const text = content.type === "text" ? content.text : "";
+  const result = await model.generateContent(prompt);
+  const text = result.response.text();
 
   return {
     date: today,
@@ -312,8 +310,8 @@ async function main(): Promise<void> {
   const allArticles = [...hnStories, ...rssArticles];
   console.log(`✅ Collected ${allArticles.length} articles`);
 
-  console.log("🤖 Generating digest with Claude...");
-  const digest = await generateDigestWithClaude(allArticles);
+  console.log("🤖 Generating digest with Gemini...");
+  const digest = await generateDigestWithGemini(allArticles);
 
   console.log("📝 Saving markdown file...");
   const mdFilePath = saveMdFile(digest);
