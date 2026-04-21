@@ -1,0 +1,23 @@
+{
+  "name": "ai-daily-bot",
+  "version": "1.0.0",
+  "description": "AI Daily Digest → Telegram Bot",
+  "main": "dist/digest.js",
+  "scripts": {
+    "start": "npx ts-node --esm src/digest.ts",
+    "build": "tsc",
+    "dev": "npx ts-node src/digest.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "rss-parser": "^3.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
